@@ -49,7 +49,7 @@ async def plot_to_buffer(df: pl.DataFrame, title: str, colorby: str = "pitch_typ
     """
     if df is None or df.is_empty():
         raise ValueError("Cannot plot an empty dataset.")
-    png = await asyncio.to_thread(plots.strike_zone, df, title, colorby)
+    png = await asyncio.to_thread(lambda: plots.strike_zone(df, title, colorby))
     return BytesIO(png)
 
 
@@ -58,7 +58,9 @@ async def fetch_pitcher_zone(player_id: int, year: int, player_name: str) -> Byt
     df = await bigleague.statcast_season(player_id, year, "pitcher")
     if df.is_empty():
         raise ValueError(f"No Statcast pitcher data for player_id={player_id} in {year}.")
-    png = await asyncio.to_thread(plots.strike_zone, df, f"{player_name} — {year} Strike Zone")
+    png = await asyncio.to_thread(
+        lambda: plots.strike_zone(df, f"{player_name} — {year} Strike Zone")
+    )
     return BytesIO(png)
 
 
@@ -77,7 +79,7 @@ async def fetch_hitter_hotzones(player_id: int, year: int, player_name: str) -> 
     if df.is_empty():
         raise ValueError(f"No Statcast batter data for {player_name} in {year}.")
     title = f"Hitter Hot Zones: {player_name} ({year})\n(Batting Average by Zone)"
-    png = await asyncio.to_thread(plots.hot_zones, df, title)
+    png = await asyncio.to_thread(lambda: plots.hot_zones(df, title))
     return BytesIO(png)
 
 
@@ -125,7 +127,7 @@ async def fetch_spray_chart(
         else f"{batter_name} — {year} Spray Chart"
     )
     try:
-        png = await asyncio.to_thread(plots.spray_chart, df, title, stadium_key)
+        png = await asyncio.to_thread(lambda: plots.spray_chart(df, title, stadium_key))
     except ValueError as exc:
         raise ValueError(
             f"No batted-ball events with coordinates for {batter_name} in {year}."
@@ -147,5 +149,5 @@ async def fetch_stadium_info(team_alias: str) -> dict:
     name = str(meta.get("name", "Unknown Stadium"))
     location = str(meta.get("location", "Unknown Location"))
 
-    png = await asyncio.to_thread(plots.stadium_outline, stadium_key, name)
+    png = await asyncio.to_thread(lambda: plots.stadium_outline(stadium_key, name))
     return {"name": name, "location": location, "image": BytesIO(png)}
